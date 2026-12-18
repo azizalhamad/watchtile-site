@@ -1,45 +1,225 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Watchtile</title>
-<meta name="description" content="Designer clock widgets for iPhone. Watch faces for your Home Screen and Lock Screen.">
+<meta name="description" content="Real watch faces for your iPhone Home Screen and Lock Screen, with a seconds hand that really ticks. Pay once. No subscription.">
+<meta name="theme-color" content="#09060f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@500;600;800&family=Geist+Mono:wght@500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light dark; --bg:#0a0a0c; --fg:#ececf0; --muted:#9a9aa4; --rule:#26262c; --accent:#8B5CF6; }
-  @media (prefers-color-scheme: light) {
-    :root { --bg:#ffffff; --fg:#1a1a1c; --muted:#5b5b63; --rule:#e5e5ea; }
-  }
-  html { background: var(--bg); }
-  body { background: var(--bg); color: var(--fg); margin: 0;
-         font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 40rem; margin: 0 auto; padding: 5rem 1rem 6rem; }
-  .mark { font-size: .82rem; font-weight: 700; letter-spacing: .38em; color: var(--muted); }
-  h1 { font-size: 2.6rem; letter-spacing: -0.03em; margin: .6rem 0 .4rem; }
-  .lead { font-size: 1.2rem; color: var(--muted); margin: 0 0 2.5rem; }
-  p { max-width: 34rem; }
-  nav { margin-top: 3rem; display: flex; gap: .75rem; flex-wrap: wrap; }
-  nav a { display: inline-block; padding: .6rem 1.1rem; border: 1px solid var(--rule);
-          border-radius: 999px; text-decoration: none; color: var(--fg); font-size: .95rem; }
-  nav a:hover { border-color: var(--accent); }
-  footer { color: var(--muted); font-size: .9rem; margin-top: 4rem; }
+:root{
+  --bg:#09060f; --ink:#f6f3fc; --mute:#aea6c2; --foot:#8e86a3;
+  --acc:#7c3aed; --acc-hi:#8b4ff0;
+  --c:min(90svh,56vw);           /* the dial's stage */
+  --side:72px;                    /* page margin */
+  --gap:56px;                     /* text to stage */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);scroll-snap-type:y mandatory;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:Geist,"Helvetica Neue",Arial,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:2px solid #c4b5fd;outline-offset:4px;border-radius:6px}
+
+.mark{position:fixed;z-index:3;left:var(--side);top:36px;font-weight:800;font-size:20px;letter-spacing:-.02em;line-height:1}
+
+#stage{position:fixed;z-index:1;width:var(--c);height:var(--c);right:40px;top:calc((100svh - var(--c)) / 2);display:block}
+
+.beat{position:fixed;z-index:2;left:var(--side);top:50%;
+  width:calc(100vw - var(--c) - var(--side) - 40px - var(--gap));
+  opacity:0;transform:translateY(calc(-50% + 26px));pointer-events:none;
+  transition:opacity .22s ease-in,transform .26s ease-in}
+.beat.on{opacity:1;transform:translateY(-50%);pointer-events:auto;
+  transition:opacity .5s .2s ease-out,transform .9s .2s cubic-bezier(.16,.84,.24,1)}
+.line{font-weight:800;font-size:clamp(44px,4.9vw,88px);line-height:.98;letter-spacing:-.045em;text-wrap:balance}
+.sub{margin-top:28px;font-weight:500;font-size:clamp(17px,1.45vw,21px);line-height:1.45;color:var(--mute);max-width:30ch}
+.btn{display:inline-flex;align-items:center;height:58px;margin-top:36px;padding:0 28px;border-radius:14px;
+  background:var(--acc);color:#fff;text-decoration:none;font-weight:600;font-size:17px;letter-spacing:-.005em;
+  box-shadow:0 10px 30px -12px rgba(124,58,237,.75);transition:background .2s,transform .2s cubic-bezier(.2,.8,.2,1)}
+.btn:hover{background:var(--acc-hi);transform:translateY(-2px)}
+.btn:active{transform:translateY(0)}
+
+footer{position:fixed;z-index:2;left:var(--side);bottom:30px;display:flex;flex-wrap:wrap;gap:6px 24px;
+  font-family:"Geist Mono",ui-monospace,Menlo,monospace;font-size:12px;line-height:18px;color:var(--foot);
+  opacity:0;pointer-events:none;transition:opacity .3s}
+footer.on{opacity:1;pointer-events:auto;transition:opacity .5s .3s}
+footer a{text-decoration:none}
+footer a:hover{color:var(--ink)}
+
+.stop{height:100svh;scroll-snap-align:start}
+
+/* phone and narrow portrait: the dial on top, the line beneath it */
+@media (max-width:760px){
+  :root{--c:min(100vw,47svh);--side:24px;--top:max(56px,calc((100svh - var(--c)) * .3))}
+  .mark{top:18px;font-size:18px}
+  #stage{left:calc((100vw - var(--c)) / 2);right:auto;top:var(--top)}
+  /* the line sits centred in the space left under the dial, so short and long beats both balance */
+  .beat{top:calc(var(--top) + var(--c));height:calc(100svh - var(--top) - var(--c) - 52px);width:auto;right:var(--side);
+    display:flex;flex-direction:column;justify-content:center;align-items:flex-start;transform:translateY(22px)}
+  .beat.on{transform:none}
+  .line{font-size:clamp(34px,11.2vw,48px);line-height:1}
+  .sub{margin-top:16px;font-size:16px}
+  .btn{margin-top:24px;height:54px;padding:0 22px;font-size:16px}
+  footer{bottom:18px;right:var(--side);font-size:11px;gap:4px 16px}
+}
+@media (prefers-reduced-motion:reduce){
+  .beat,.beat.on,footer,footer.on,.btn{transition:none}
+}
 </style>
 </head>
 <body>
-<main>
-  <div class="mark">WATCHTILE</div>
-  <h1>Designer clock widgets.</h1>
-  <p class="lead">Watch faces for your Home Screen and Lock Screen.</p>
-  <p>A small, curated collection of analog and digital dials — each one drawn
-  from a real horological archetype rather than recoloured from the last.
-  Pick one, make it yours in the Studio, and wear it as a widget.</p>
-  <p>One-time purchase. No subscription, no ads, no account, and nothing about
-  you is collected.</p>
-  <nav>
-    <a href="support.html">Support</a>
-    <a href="privacy.html">Privacy</a>
-  </nav>
-  <footer>© 2026 Abdulaziz Alhamad</footer>
-</main>
+<div class="mark" aria-label="Watchtile">Watchtile</div>
+
+<canvas id="stage" role="img" aria-label="A Watchtile watch face drawn in characters, showing your local time"></canvas>
+
+<section class="beat on" data-beat="0">
+  <h1 class="line">Real watch faces.</h1>
+  <p class="sub">Designed dials for your iPhone, drawn like the real thing.</p>
+</section>
+<section class="beat" data-beat="1">
+  <h2 class="line">Every one<br>alive.</h2>
+  <p class="sub">A seconds hand that really ticks, right on the widget.</p>
+</section>
+<section class="beat" data-beat="2">
+  <h2 class="line">Home Screen.<br>Lock Screen.</h2>
+  <p class="sub">Choose a face, set its details, and wear it where you look most.</p>
+</section>
+<section class="beat" data-beat="3">
+  <h2 class="line">Pay once.</h2>
+  <p class="sub">No subscription, no ads, no account.</p>
+  <a class="btn" href="https://apps.apple.com/app/id6814034554">Get Watchtile on the App Store</a>
+</section>
+
+<footer>
+  <a href="https://azizalhamad.github.io/watchtile-site/support.html">Support</a>
+  <a href="https://azizalhamad.github.io/watchtile-site/privacy.html">Privacy</a>
+  <a href="https://azizalhamad.github.io/watchtile-site/terms.html">Terms</a>
+  <span>&copy; 2026 Abdulaziz Alhamad</span>
+</footer>
+
+<div class="stop"></div><div class="stop"></div><div class="stop"></div><div class="stop"></div>
+
+<script src="assets/ascii-engine.js"></script>
+<script>
+/* ---- the story: which real face each beat wears ---- */
+const STORY={faces:['dive','aviator','spaced','synthwave'], rim:{dive:1,aviator:.969,spaced:.969,synthwave:.969}, paper:'#09060f', violet:[167,139,250]};
+
+const {clamp,lerp,ease,spring,noise}=Ascii;
+const RM=matchMedia('(prefers-reduced-motion:reduce)');
+const cv=document.getElementById('stage');
+const beats=[...document.querySelectorAll('.beat')],foot=document.querySelector('footer');
+
+/* ---- the real dial art, as the app renders it ---- */
+const ART={};let loaded=0;const PARTS=['dial','Lhour','Lmin','Lsec','Lcap'];
+STORY.faces.forEach(f=>{ART[f]={};PARTS.forEach(p=>{const im=new Image();im.decoding='async';im.src=`assets/dials/${f}-${p}.png`;
+  im.onload=()=>{loaded++;scaled.clear();A&&A.redraw()};ART[f][p]=im})});
+const ready=f=>PARTS.every(p=>ART[f][p].complete&&ART[f][p].naturalWidth);
+
+/* each piece pre-scaled once to the size the samples need, in halving steps so thin hands keep their line */
+const scaled=new Map();
+function at(f,p,n){const k=f+p+n;let c=scaled.get(k);if(c)return c;const im=ART[f][p];let src=im,w=im.naturalWidth;
+  while(w/2>n){const t=document.createElement('canvas');t.width=t.height=Math.round(w/2);const x=t.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,t.width,t.height);src=t;w=t.width}
+  c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,n,n);scaled.set(k,c);return c}
+
+/* ---- the time: the visitor's own clock; the seconds hand lands with a short damped settle (7.8% overshoot, ~0.25 s) ---- */
+const Z=.63,WN=40,WD=WN*Math.sqrt(1-Z*Z);
+const land=t=>t>=.6?1:1-Math.exp(-Z*WN*t)*(Math.cos(WD*t)+Z*WN/WD*Math.sin(WD*t));
+function hands(){const d=new Date(),s=d.getSeconds(),ms=d.getMilliseconds(),m=d.getMinutes(),h=d.getHours()%12;
+  const sec=RM.matches?s:s-1+land(ms/1000);
+  return{h:(h+m/60+s/3600)*30,m:(m+s/60)*6,s:sec*6}}
+
+/* compose one face (dial and its own hands) into a square of n samples */
+const work={};function pad(name,n){let c=work[name];if(!c){c=work[name]=document.createElement('canvas')}if(c.width!==n){c.width=c.height=n}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.clearRect(0,0,n,n);return[c,x]}
+function face(name,f,n,H){const[c,x]=pad(name,n);if(!ready(f))return c;
+  /* every face is shown at the same visible size: the art's own edge (its case or bezel) lands on the stage's circle */
+  const k=1/STORY.rim[f];x.translate(n/2,n/2);x.scale(k,k);x.drawImage(at(f,'dial',n),-n/2,-n/2);
+  [['Lhour',H.h],['Lmin',H.m],['Lsec',H.s]].forEach(([p,a])=>{x.save();x.rotate(a*Math.PI/180);x.drawImage(at(f,p,n),-n/2,-n/2);x.restore()});
+  x.drawImage(at(f,'Lcap',n),-n/2,-n/2);return c}
+
+/* ---- the beat and the dissolve between faces ---- */
+let want=0,cur=0,next=-1,p=0;const DUR=1.25;
+function setBeat(i){if(i===want)return;want=i;beats.forEach((b,j)=>b.classList.toggle('on',j===i));foot.classList.toggle('on',i===beats.length-1);
+  if(RM.matches){cur=i;next=-1;A&&A.redraw()}}
+let scrollQ=false;
+addEventListener('scroll',()=>{if(scrollQ)return;scrollQ=true;requestAnimationFrame(()=>{scrollQ=false;setBeat(clamp(Math.round(scrollY/innerHeight),0,beats.length-1))})},{passive:true});
+document.querySelector('.btn').addEventListener('focus',()=>{if(want!==3)scrollTo({top:3*innerHeight,behavior:RM.matches?'auto':'smooth'})});
+
+/* ---- the light: drifts by itself, answers the pointer within about 0.3 s ---- */
+const LX={x:0,v:0},LY={x:0,v:0};let ptr=null,ptrT=-9,lit0=false;
+addEventListener('pointermove',e=>{const b=cv.getBoundingClientRect();ptr=[e.clientX-b.left,e.clientY-b.top];ptrT=performance.now()/1000},{passive:true});
+const IRIS=Array.from({length:97},(_,i)=>i);
+
+function draw(c,S){
+  const W=S.cols*S.cw,Hh=S.rows*S.ch;if(!(W>0&&Hh>0))return;
+  /* work in the canvas's own CSS pixels; samples may be a hair off square, so map both axes exactly */
+  const sx=2/S.cw,sy=3/S.ch,cx=W/2,cy=Hh/2,small=W<500,R=Math.min(W,Hh)/2*(small?.92:.958),n=Math.max(8,Math.round(2*R*sx));
+  c.setTransform(sx,0,0,sy,0,0);
+  const now=performance.now()/1000,H=hands(),still=RM.matches;
+
+  /* the light's place */
+  let tx,ty;const t=S.now;
+  if(still){tx=cx-R*.42;ty=cy-R*.5}
+  else if(ptr&&now-ptrT<2.6){tx=clamp(ptr[0],cx-R*1.2,cx+R*1.2);ty=clamp(ptr[1],cy-R*1.2,cy+R*1.2)}
+  else{tx=cx+R*(.58*Math.cos(t*.23)+.12*Math.sin(t*.61));ty=cy+R*(-.3+.36*Math.sin(t*.31+1.1))}
+  if(!lit0||still){LX.x=tx;LY.x=ty;LX.v=LY.v=0;lit0=true}else{spring(LX,tx,S.rdt);spring(LY,ty,S.rdt)}
+  const lx=LX.x,ly=LY.x;
+
+  /* the face, or two faces mid-dissolve */
+  if(!still&&next<0&&want!==cur){next=want;p=0}
+  let F;
+  if(next>=0&&!still){p=Math.min(1,p+S.rdt/DUR);const e=ease.io(p);
+    const a=face('a',STORY.faces[cur],n,H),b=face('b',STORY.faces[next],n,H),[m,x]=pad('m',n);
+    const so=1-.05*e,si=1+.07*(1-ease.out(p));
+    x.save();x.translate(n/2,n/2);x.scale(so,so);x.globalAlpha=1-.35*e;x.drawImage(a,-n/2,-n/2);x.restore();
+    x.save();x.beginPath();const r0=e*n*.78;
+    IRIS.forEach(i=>{const th=i/96*Math.PI*2,r=Math.max(0,r0*(1+.22*(noise(Math.cos(th)*2.2+7,Math.sin(th)*2.2+t*.9)-.5)));i?x.lineTo(n/2+Math.cos(th)*r,n/2+Math.sin(th)*r):x.moveTo(n/2+r,n/2)});
+    x.closePath();x.clip();x.translate(n/2,n/2);x.scale(si,si);x.drawImage(b,-n/2,-n/2);x.restore();
+    F=m;F.front=r0/n*2*R;
+    if(p>=1){cur=next;next=-1;F.front=0}}
+  else{F=face('a',STORY.faces[cur],n,H);F.front=0}
+
+  /* a dim face everywhere, the light raising what it reaches, a sheen where it is closest, the case edge catching it */
+  const fx=cx-R,fy=cy-R,D=2*R,u=n/D,lux=(lx-fx)*u,luy=(ly-fy)*u;
+  c.globalAlpha=still?.52:.46;c.drawImage(F,fx,fy,D,D);c.globalAlpha=1;
+  const[L,lc]=pad('lit',n);lc.drawImage(F,0,0);lc.globalCompositeOperation='destination-in';
+  let g=lc.createRadialGradient(lux,luy,0,lux,luy,n*.62);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.5,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');lc.fillStyle=g;lc.fillRect(0,0,n,n);
+  c.globalCompositeOperation='lighter';c.globalAlpha=.95;c.drawImage(L,fx,fy,D,D);
+  const[Sh,sc]=pad('sheen',n);g=sc.createRadialGradient(lux,luy,0,lux,luy,n*.26);g.addColorStop(0,'rgba(255,248,255,.42)');g.addColorStop(1,'rgba(255,248,255,0)');sc.fillStyle=g;sc.fillRect(0,0,n,n);
+  sc.globalCompositeOperation='destination-in';sc.drawImage(F,0,0);c.globalAlpha=1;c.drawImage(Sh,fx,fy,D,D);
+  const ang=Math.atan2(ly-cy,lx-cx);g=c.createLinearGradient(cx+Math.cos(ang)*R,cy+Math.sin(ang)*R,cx-Math.cos(ang)*R,cy-Math.sin(ang)*R);
+  g.addColorStop(0,'rgba(236,228,255,.9)');g.addColorStop(.4,'rgba(150,120,230,.12)');g.addColorStop(1,'rgba(150,120,230,0)');
+  /* trim the stray characters outside the case, then the case edge itself: a ring of dots that catches the light */
+  c.globalCompositeOperation='source-over';c.globalAlpha=1;const w=S.cw*1.05;c.strokeStyle=STORY.paper;c.lineWidth=w*2.2;c.beginPath();c.arc(cx,cy,R+w*.6,0,Math.PI*2);c.stroke();
+  ring(S.ox+cx,S.oy+cy,R-S.ch*.35,ang,S);
+
+  /* the dissolve's front: a violet seam of characters that opens outward */
+  if(F.front>0&&F.front<R*1.4){const k=Math.sin(Math.PI*p),[V0,V1,V2]=STORY.violet;c.globalAlpha=.85*k;c.strokeStyle=`rgb(${V0},${V1},${V2})`;c.lineWidth=R*.022;
+    c.beginPath();IRIS.forEach(i=>{const th=i/96*Math.PI*2,r=Math.min(R,Math.max(0,F.front*(1+.22*(noise(Math.cos(th)*2.2+7,Math.sin(th)*2.2+t*.9)-.5))));i?c.lineTo(cx+Math.cos(th)*r,cy+Math.sin(th)*r):c.moveTo(cx+r,cy)});c.closePath();c.stroke()}
+  c.globalAlpha=1;c.globalCompositeOperation='source-over';
+}
+
+/* the case edge: one character repeated round the dial in the page's mono, lit from the light's side */
+/* the dots are a fixed mask and a plain rectangle carries the moving light: a gradient set straight on the text made Safari lay the whole ring out again every frame (under 1 frame a second, measured 18 Dec 2026) */
+const SV='http://www.w3.org/2000/svg',ringEl=document.createElementNS(SV,'svg');ringEl.setAttribute('aria-hidden','true');ringEl.id='ring';
+ringEl.innerHTML='<defs><linearGradient id="rg" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f4efff" stop-opacity="1"/><stop offset=".5" stop-color="#a48ced" stop-opacity=".55"/><stop offset="1" stop-color="#8a6fe0" stop-opacity=".28"/></linearGradient><mask id="rm" maskUnits="userSpaceOnUse"><path id="rp" fill="none"/><text><textPath href="#rp"></textPath></text></mask></defs><rect id="rr" fill="url(#rg)" mask="url(#rm)"/>';
+document.body.appendChild(ringEl);let ringK='';
+function ring(x,y,r,ang,S){const ch='·';const b=cv.getBoundingClientRect();ringEl.style.cssText=`position:fixed;z-index:1;pointer-events:none;left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;overflow:visible`;
+  const fs=S.ch*1.9,n=Math.round(2*Math.PI*r/S.cw),k=[x,y,r,n,ch].map(v=>typeof v==='number'?v.toFixed(1):v).join();
+  if(k!==ringK){ringK=k;ringEl.querySelector('#rp').setAttribute('d',`M ${x-r} ${y} a ${r} ${r} 0 1 1 ${2*r} 0 a ${r} ${r} 0 1 1 ${-2*r} 0`);
+    const t=ringEl.querySelector('text');t.setAttribute('font-family','"Geist Mono",ui-monospace,monospace');t.setAttribute('font-size',fs);t.setAttribute('font-weight','500');t.setAttribute('fill','#fff');{const q=r+fs*2;[ringEl.querySelector('#rm'),ringEl.querySelector('#rr')].forEach(e=>{e.setAttribute('x',x-q);e.setAttribute('y',y-q);e.setAttribute('width',2*q);e.setAttribute('height',2*q)})}t.setAttribute('dominant-baseline','central');t.setAttribute('text-anchor','start');
+    const tp=ringEl.querySelector('textPath');tp.textContent=ch.repeat(n);tp.setAttribute('textLength',(2*Math.PI*r).toFixed(1));tp.setAttribute('lengthAdjust','spacing')}
+  const g=ringEl.querySelector('#rg');g.setAttribute('x1',x+Math.cos(ang)*r);g.setAttribute('y1',y+Math.sin(ang)*r);g.setAttribute('x2',x-Math.cos(ang)*r);g.setAttribute('y2',y-Math.sin(ang)*r)}
+
+/* cell size chosen so each cell is a whole, even number of device pixels: samples stay square and circles stay round */
+function cellSize(){const dpr=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,css=w<500?3.4:4.8,cD=Math.max(4,2*Math.round(css*dpr/2));return cD/dpr/.6}
+
+const A=Ascii.mount(cv,{draw,cell:cellSize,look:'Textmode',colour:true,paper:STORY.paper,ink:'#f6f3fc',gain:1.08,contrast:.5,glow:.32,ground:.6,floor:.03,gpu:true,cells:60000,still:0});
+
+/* reduced motion: no drift, no dissolve, but the time still moves once a second */
+(function tick(){if(RM.matches)A.redraw();setTimeout(tick,1000-new Date().getMilliseconds()+5)})();
+RM.addEventListener&&RM.addEventListener('change',()=>A.redraw());
+</script>
 </body>
 </html>
